@@ -1,6 +1,9 @@
 name: Sefaria Export via Docker Compose
 
 on:
+  schedule:
+    # Sunday morning, about 8:00 in Israel (9:00 in summer): Zayit's library is generated from it the following night
+    - cron: '7 6 * * 0'
   workflow_dispatch:
     inputs:
       timezone:
@@ -10,6 +13,8 @@ on:
 
 permissions:
   contents: write
+  # Keeps its own schedule on
+  actions: write
 
 env:
   TZ_NAME: ${{ inputs.timezone || 'Asia/Jerusalem' }}
@@ -83,3 +88,9 @@ jobs:
         run: |
           chmod +x ./21_upload_release_assets.sh
           bash ./21_upload_release_assets.sh
+
+      # GitHub turns off the schedules of a public repository left 60 days without a commit: enabled again, it counts anew
+      - name: Keep the schedule on
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/release.yml/enable"
